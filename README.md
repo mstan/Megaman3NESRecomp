@@ -46,13 +46,13 @@ the runtime also verifies cartridge metadata and PRG identity. `NESRECOMP_ROOT`
 and `NESRECOMP_RECOMP_UI` can name other checkouts, and cross builds accept
 `NESRECOMP_HOST_COMPILER` pointing to a runnable host compiler.
 
-Keep the old generated sources and select them explicitly with
-`-DNESRECOMP_BACKEND=legacy` in a separate build directory. Legacy save states
-cannot be loaded by the cycle backend; its cartridge shortcut slot uses
+The earlier function-level (legacy) backend is no longer built: it compiled
+committed generated sources, and generated code is never committed. Legacy save
+states cannot be loaded by the cycle backend; its cartridge shortcut slot uses
 `saves/<ROM stem>.cycstate`. Preserve existing saves and settings during rollout.
 Cycle-native comparisons use `nesrecomp/tools/cyc/cyc_verify.py`; `--interp-only`
-runs the cycle interpreter for diagnosis. Earlier `--verify` / `--emulated`
-Nestopia entry points remain in the legacy build.
+runs the cycle interpreter for diagnosis. The earlier `--verify` / `--emulated`
+Nestopia entry points belonged to the removed legacy build.
 
 The default-on **Quick weapon switching** mod maps L/LB and R/RB to the
 previous and next acquired weapon or Rush helper. It skips locked equipment,
@@ -184,7 +184,6 @@ This is a **static recompiler**, not an emulator. The original 6502 machine code
 - **Framework**: [nesrecomp](https://github.com/mstan/nesrecomp) — shared across multiple NES recomp projects
 - `game.toml` — recompiler configuration (dispatch tables, extra functions, data regions)
 - `extras.c` — game-specific hooks (coroutine scheduler, TCP debug interface)
-- `generated/` — auto-generated C code (do not edit manually)
 - `nesrecomp/` — framework submodule (recompiler + runner)
 
 ## License
@@ -214,8 +213,7 @@ components retain their own licenses.
 
 Cycle Windows builds use `tools/build.ps1 -Rom <original-ROM>`. Create a ROM-free
 ZIP with `tools/make_release.ps1 -Rom <original-ROM>`; `-SkipBuild -BuildDir
-build-cycle` packages an existing production cycle build. Legacy C remains
-available through explicit CMake selection.
+build-cycle` packages an existing production cycle build.
 
 The cycle build includes optional Proto Man and L/R weapon switching in Mods.
 Select swaps playable characters with a short teleport. Proto Man defaults to

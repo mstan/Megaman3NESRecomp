@@ -23,3 +23,6 @@ cycle-evidence/
 build-cycle/
 build-legacy/
 /release/
+
+# Recompiler output is never committed; builds generate it in the build tree.
+/generated/
