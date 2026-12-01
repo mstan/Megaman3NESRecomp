@@ -437,13 +437,10 @@ cmake --build build --config Release
 
 | File | Purpose | Edit? |
 |------|---------|-------|
-| `extras.c` | Game hooks + coroutine scheduler + TCP commands | Yes |
 | `verify_mode.c/h` | Dual-execution verification | Yes |
 | `game.toml` | Recompiler config (dispatch, extra functions) | Yes |
 | `CMakeLists.txt` | Build configuration | Yes if needed |
 | `nestopia_bridge.cpp/h` | C++ bridge to Nestopia oracle | Yes if needed |
-| `generated/mega-man-3_full.c` | Recompiled game code (BUILD ARTIFACT) | NEVER |
-| `generated/mega-man-3_dispatch.c` | Dispatch table (BUILD ARTIFACT) | NEVER |
 
 ## Input Scripts and Save States
 
