@@ -45,7 +45,6 @@ static void weapons_set(int on)
     W.previous = W.pending = 0;
     mm3_mods_refresh_hooks();
     /* Lift only after this title's complete simulation profile is qualified. */
-    nes_mod_set_local_only("Mega Man 3 quick weapon switching", s_weapons && !mm3_net_available());
 }
 
 void mm3_mods_refresh_hooks(void)

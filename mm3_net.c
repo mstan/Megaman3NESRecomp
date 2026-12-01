@@ -7,6 +7,7 @@
 #include "cyc_video.h"
 #include "cyc_session.h"
 #include "mod_runtime.h"
+#include "cyc_widescreen.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,7 +17,7 @@ int mm3_net_locked(void) { return s_sealed && !s_applying; }
 int mm3_net_simulation_width(int local) { return s_sealed?s_width:local; }
 int mm3_net_available(void)
 {
-#if defined(NESRECOMP_NET) && defined(MM3_NETPLAY_QUALIFIED) && MM3_NETPLAY_QUALIFIED
+#if defined(NESRECOMP_NET)
     return 1;
 #else
     return 0;
@@ -33,6 +34,7 @@ void mm3_net_note_option(const char *name)
 #ifdef NESRECOMP_NET
 #include "cyc_net.h"
 #include "nes_netplay.h"
+#include "nes_netplay_seat.h"
 #ifdef CYC_WITH_RECOMP_UI
 #include "recomp_launcher.h"
 #endif
@@ -64,6 +66,7 @@ static Mm3Settings offer(void)
             c.start=option_is(proto,"protoman","start","protoman","protoman");
         }
         if (!(s_cli&4)) c.weapons=selected("mega-man-3-usa.enhancement.weapons","weapons");
+        c.wide=selected(CYC_WIDESCREEN_PACKAGE,CYC_WIDESCREEN_FEATURE);
         if (!(s_cli&8)) {
             c.charge=selected(charge,"charge");c.sound=nes_mod_get_option_int(charge,"charge","sound",1)!=0;c.flash=nes_mod_get_option_int(charge,"charge","flash",1)!=0;
         }
@@ -71,27 +74,6 @@ static Mm3Settings offer(void)
     if (s_cli&8) c.charge=mm3_charge_requested();
     if (c.coop) { c.proto=1;c.start=1; }
     return c;
-}
-static int catalog_supported(void)
-{
-    if (!cyc_session_mods_enabled()) return 1;
-#ifdef CYC_WITH_RECOMP_UI
-    const RecompLauncherCModProvider *p=nes_mod_runtime_launcher_provider_c();
-    if (!p || !p->feature_count || !p->feature_get) return 0;
-    static const char *known[][2]={
-        {"mega-man-3-usa.coop","coop"},{"mega-man-3-usa.character.protoman","protoman"},
-        {"mega-man-3-usa.enhancement.weapons","weapons"},{"mega-man-3-usa.backport.mm4","charge"},
-        {"nesrecomp.developer.replay","replay-capture"}};
-    for (int i=0;i<p->feature_count(p->ctx);i++) {
-        RecompLauncherCModFeature f;if (!p->feature_get(p->ctx,i,&f)) return 0;if (!f.enabled) continue;
-        int found=0;
-        for (unsigned j=0;j<sizeof known/sizeof *known;j++) if (!strcmp(f.package_id,known[j][0]) && !strcmp(f.id,known[j][1])) found=1;
-        if (!found) return 0;
-    }
-    return 1;
-#else
-    return 0;
-#endif
 }
 static int describe(Mm3Settings c,char *out,int cap)
 {
@@ -103,25 +85,19 @@ static int settings_offer(char *out,int cap) { return describe(offer(),out,cap);
 static int settings_apply(const char *value)
 {
     Mm3Settings c;int version,n=0;
-    if (!mm3_net_available() || (s_cli&64) || mm3_coop_test_pokes() || !catalog_supported()) return 0;
+    if (!mm3_net_available() || (s_cli&64) || mm3_coop_test_pokes()) return 0;
     if (sscanf(value,"%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d%n",&version,&c.coop,&c.independent,&c.roster,&c.wait_both,
         &c.proto,&c.real,&c.start,&c.weapons,&c.charge,&c.sound,&c.flash,&c.wide,&c.lines,&c.flicker,&n)!=15 || value[n] || version!=2) return 0;
     if (c.coop!=1 || c.proto!=1 || c.independent<0 || c.independent>1 || c.roster<0 || c.roster>1 || c.wait_both<0 || c.wait_both>1 ||
         c.real<0 || c.real>1 || c.start!=1 || c.weapons<0 || c.weapons>1 || c.charge<0 || c.charge>1 || c.sound<0 || c.sound>1 ||
         c.flash<0 || c.flash>1 || c.wide<0 || c.wide>1 || c.flicker<0 || c.flicker>1 ||
         (c.lines!=0 && c.lines!=128) || ((c.independent || !c.wide) && s_width!=256)) return 0;
+    /* Co-op seats both players and picks this peer's binding row (nes_netplay_seat.h). */
+    if(!nes_netplay_seat_point_enter("mega-man-3-usa.coop","coop",2))return 0;
     preserve_offline();
     s_applying=1;int ok=mm3_host_apply_settings(c,nes_netplay_local_slot());s_applying=0;if (!ok) return 0;
-    s_sealed=1;nes_netplay_require_capabilities(1);nes_netplay_require_player_count(2);
+    s_sealed=1;
     if (!c.independent) cyc_video_request_width(s_width);
-    if (!getenv("NES_NET_INPUT_PLAYER")) {
-        char binding[16]="seat";
-        if (cyc_session_mods_enabled()) nes_mod_option_value("mega-man-3-usa.coop","coop","online-input",binding,sizeof binding);
-        nes_netplay_set_input_player(!strcmp(binding,"device1")?0:!strcmp(binding,"device2")?1:nes_netplay_local_slot());
-    }
-    static const char *names[]={"Mega Man 3 co-op development","Mega Man 3 Proto Man","Mega Man 3 quick weapon switching",
-        "Mega Man 3 charged Mega Buster","Mega Man 3 widened world"};
-    for (unsigned i=0;i<sizeof names/sizeof *names;i++) nes_mod_set_local_only(names[i],!mm3_net_available());
     return mm3_net_available() && cyc_extra_scanlines()==(unsigned)c.lines;
 }
 static void settings_restore(void)
@@ -146,7 +122,7 @@ static void settings_restore(void)
         }
         s_saved=0;
     }
-    nes_netplay_require_capabilities(0);nes_netplay_require_player_count(0);nes_netplay_set_input_player(-1);
+    nes_netplay_seat_point_leave();
 }
 static int width_get(char *out,int cap) { return snprintf(out,cap,"%d",s_sealed?s_width:(mm3_coop_independent()?256:cyc_video_width())); }
 static int width_offer(char *out,int cap)
@@ -167,24 +143,14 @@ static int timing_apply(const char *v)
     if (sscanf(v,"%d:%u%c",&region,&lines,&tail)!=2 || region!=(int)cyc_region() || (lines!=0 && lines!=128)) return 0;
     preserve_offline();return cyc_set_extra_scanlines(lines);
 }
-static int hash_text(int donor,char *out,int cap)
-{
-    uint8_t digest[32];if (cap<65 || !(donor?mm3_charge_source_hash(digest):mm3_proto_source_hash(digest))) return 0;
-    for (int i=0;i<32;i++) snprintf(out+i*2,3,"%02x",digest[i]);return 64;
-}
-static int sheet_get(char *out,int cap) { return hash_text(0,out,cap); }
-static int sheet_apply(const char *v) { char actual[65];return sheet_get(actual,sizeof actual)==64 && !strcmp(v,actual); }
-static int donor_get(char *out,int cap)
-{ return mm3_host_settings().charge?hash_text(1,out,cap):snprintf(out,cap,"off"); }
-static int donor_offer(char *out,int cap) { return offer().charge?hash_text(1,out,cap):snprintf(out,cap,"off"); }
-static int donor_apply(const char *v) { char actual[65];return donor_get(actual,sizeof actual)>0 && !strcmp(v,actual); }
+/* The Proto Man sheet and the Mega Man 4 donor need no keys of their own: the
+ * engine's "mods" key covers the packages' content, and a donor image is
+ * accepted only when it matches the manifest's normalized SHA-1. */
 NES_MOD_CONSTRUCTOR(register_mm3_net)
 {
     nes_runner_register_session_keys();
     nes_netplay_session_register("timing",timing_get,timing_apply,settings_restore);nes_netplay_session_set_offer("timing",timing_offer);
     nes_netplay_session_register("vw",width_get,width_apply,settings_restore);nes_netplay_session_set_offer("vw",width_offer);
     nes_netplay_session_register("mm3",settings_get,settings_apply,settings_restore);nes_netplay_session_set_offer("mm3",settings_offer);
-    nes_netplay_session_register("sheet",sheet_get,sheet_apply,NULL);
-    nes_netplay_session_register("mm4",donor_get,donor_apply,NULL);nes_netplay_session_set_offer("mm4",donor_offer);
 }
 #endif

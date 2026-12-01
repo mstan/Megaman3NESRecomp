@@ -19,7 +19,6 @@ Built with the [NESRecomp](https://github.com/mstan/nesrecomp) framework.
 Default cycle controls: arrows move, Z is A, X is B, Enter is Start and
 Backslash is Select. Escape opens the menu, Tab fast-forwards, F7 opens the
 save-state browser, and F8 opens rewind. Use Controls to remap inputs in `config.ini`.
-Older `keybinds.ini` and F5/F6/F7 instructions below apply to the legacy host.
 
 The cycle build enables **Reduce slowdown** in the in-game menu. It gives the
 ROM additional CPU time between the visible picture and its frame interrupt;
@@ -33,8 +32,9 @@ runs and save-state continuation matched; the stock setting matched the previous
 cycle build exactly. This is a short repro result, not a full-game guarantee.
 
 The normal build now uses the cycle CPU backend. Code is generated from the
-original ROM during configure and stays in the build directory. Run `setup.bat`
-or `setup.sh` to initialize the pinned engine/UI submodules, then configure:
+original ROM during configure and stays in the build directory. Run
+`git submodule update --init --recursive` to fetch the pinned engine/UI
+submodules, then configure:
 
 ```sh
 cmake -S . -B build-cycle -DNESRECOMP_ROM="/path/to/Game.nes"
@@ -151,28 +151,17 @@ release.
 
 ## Building from Source
 
-Requires Visual Studio 2022 and CMake 3.20+.
+Requires CMake 3.20+ and a C/C++ compiler (MinGW-w64 GCC on Windows).
 
 ```bash
-git clone https://github.com/mstan/Megaman3NESRecomp
+git clone --recursive https://github.com/mstan/Megaman3NESRecomp
 cd Megaman3NESRecomp
-
-# Windows
-setup.bat
-
-# Linux / macOS
-chmod +x setup.sh && ./setup.sh
+cmake -S . -B build -G Ninja -DNESRECOMP_ROM="/path/to/Mega Man 3 (USA).nes"
+cmake --build build
 ```
 
-This initializes the pinned [nesrecomp](https://github.com/mstan/nesrecomp)
-submodule and links the Nestopia oracle core.
-
-Then build:
-
-```bash
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Release
-```
+The recursive clone fetches the pinned [nesrecomp](https://github.com/mstan/nesrecomp)
+and recomp-ui submodules.
 
 Place your Mega Man 3 (USA) ROM in the build directory or select it at runtime.
 
@@ -183,7 +172,7 @@ This is a **static recompiler**, not an emulator. The original 6502 machine code
 - **Mapper**: MMC3 (Mapper 4) with PRG/CHR bank switching and scanline IRQ
 - **Framework**: [nesrecomp](https://github.com/mstan/nesrecomp) — shared across multiple NES recomp projects
 - `game.toml` — recompiler configuration (dispatch tables, extra functions, data regions)
-- `extras.c` — game-specific hooks (coroutine scheduler, TCP debug interface)
+- `cycle_extras.c` and `mm3_*.c` — the game's own additions (co-op, Proto Man, charge shot, widescreen, mods)
 - `nesrecomp/` — framework submodule (recompiler + runner)
 
 ## License

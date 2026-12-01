@@ -39,6 +39,7 @@
 #include "mod_function_hooks.h"
 #include "mod_savestate.h"
 #include "mod_runtime.h"
+#include "cyc_widescreen.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -976,7 +977,6 @@ void mm3_ws_refresh_policy(void)
     cyc_render_set_stock_compositing(characters || s_no_flicker);
     bool capture = (s_check || characters || s_no_flicker || s_mode != NES_VIDEO_STOCK) != 0;
     if (capture != cyc_background_enabled) cyc_render_capture_background(capture);
-    nes_mod_set_local_only("Mega Man 3 widened world",s_mode != NES_VIDEO_STOCK && !mm3_net_available());
 }
 
 void mm3_ws_power_on(void)
@@ -1046,7 +1046,16 @@ void mm3_ws_set_check(bool enabled)
     mm3_ws_refresh_policy();
 }
 
-void mm3_ws_save_setting(FILE *f) { fprintf(f, "Widescreen = %s\n", nes_video_geometry_name(s_mode)); }
+/* The Widescreen setting is the engine's Widescreen mod (cyc_widescreen.h; on
+ * the Mods page, persisted by the mod runtime): this is Mega Man 3's hook. */
+static void engine_widescreen(void *ctx, bool on, const char *aspect)
+{
+    (void)ctx;
+    if (mm3_net_locked()) return;
+    mm3_ws_set_mode(on ? cyc_widescreen_mode(aspect) : NES_VIDEO_STOCK);
+}
+static const CycWidescreen s_engine_widescreen = { engine_widescreen, NULL };
+NES_MOD_CONSTRUCTOR(register_mm3_engine_widescreen) { cyc_widescreen_register(&s_engine_widescreen); }
 
 void mm3_ws_describe(char *out, size_t n)
 {
