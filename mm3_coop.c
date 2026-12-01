@@ -1177,7 +1177,6 @@ static void enabled(int on)
     mm3_coop_menu_refresh();
     cyc_mod_set_return_hook(s_on ? after_return : NULL);
     mm3_mods_refresh_hooks(); mm3_ws_refresh_policy();
-    nes_mod_set_local_only("Mega Man 3 co-op development", s_on && !mm3_net_available());
 }
 void mm3_coop_power_on(void)
 {

@@ -126,7 +126,6 @@ static void set_enabled(int enabled)
     s_on = enabled != 0;
     mm3_proto_refresh_hooks();
     mm3_mods_refresh_hooks(); mm3_ws_refresh_policy();
-    nes_mod_set_local_only("Mega Man 3 Proto Man", s_on && !mm3_net_available());
 }
 
 void mm3_proto_power_on(void)

@@ -70,7 +70,6 @@ static void load_setting(void *ctx, const char *key, const char *value)
         if (!strcmp(value, "0")) reduce_slowdown = 0;
         else if (!strcmp(value, "1")) reduce_slowdown = 1;
     }
-    if (!strcmp(key, "Widescreen") && !mm3_net_locked()) mm3_ws_set_mode_name(value);
     if (!strcmp(key, "NoSpriteFlicker") && (!strcmp(value,"0") || !strcmp(value,"1"))) mm3_ws_set_no_flicker(value[0]=='1');
 }
 
@@ -80,7 +79,6 @@ static void save_settings(void *ctx, FILE *f)
     reduce_slowdown = cyc_extra_scanlines() != 0;
     fprintf(f, "ReduceSlowdown = %d\n", reduce_slowdown);
     fprintf(f, "NoSpriteFlicker = %d\n", mm3_ws_no_flicker());
-    mm3_ws_save_setting(f);
 }
 
 #ifdef CYC_WITH_RECOMP_UI
@@ -88,7 +86,6 @@ static int get_value(void *ctx, const RecompRuntimeUiItem *item, int *out)
 {
     (void)ctx;
     if (!strcmp(item->key, "mm3.coop_view")) { *out = mm3_coop_view_mode(); return 1; }
-    if (!strcmp(item->key, "mm3.widescreen")) { *out = mm3_ws_mode(); return 1; }
     if (!strcmp(item->key, "mm3.no_flicker")) { *out = mm3_ws_no_flicker(); return 1; }
     if (strcmp(item->key, "mm3.reduce_slowdown")) return 0;
     *out = cyc_extra_scanlines() != 0;
@@ -102,7 +99,6 @@ static int set_value(void *ctx, const RecompRuntimeUiItem *item, int value)
         static const char *views[] = {"shared", "split", "p1", "p2"};
         return value >= 0 && value < 4 && mm3_coop_option("--coop-view", views[value]);
     }
-    if (!strcmp(item->key, "mm3.widescreen")) return mm3_ws_set_mode(value);
     if (!strcmp(item->key, "mm3.no_flicker")) return mm3_ws_set_no_flicker(value);
     if (strcmp(item->key, "mm3.reduce_slowdown") || (value != 0 && value != 1)) return 0;
     if (mm3_net_locked()) return 0;
@@ -111,7 +107,6 @@ static int set_value(void *ctx, const RecompRuntimeUiItem *item, int value)
     return 1;
 }
 
-static const char *const widescreen_choices[] = {"Off (4:3)", "16:9", "21:9", "32:9", "Fit window"};
 static const char *const coop_view_choices[] = {"Shared screen", "Independent split screen", "Player one", "Player two"};
 static const RecompRuntimeUiItem menu_items[] = {
     {.key = "mm3.no_flicker", .section = "Game", .label = "Remove sprite flicker",
@@ -120,10 +115,6 @@ static const RecompRuntimeUiItem menu_items[] = {
     {.key = "mm3.reduce_slowdown", .section = "Game", .label = "Reduce slowdown",
      .description = "Keep gameplay smooth in enemy-heavy scenes. Turn off for original NES timing.",
      .type = RECOMP_RUNTIME_UI_BOOL, .minimum = 0, .maximum = 1, .step = 1},
-    {.key = "mm3.widescreen", .section = "Display", .label = "Widescreen (aspect ratio)",
-     .description = "Show more of each stage at the sides. Menus and cutscenes stay 4:3.",
-     .type = RECOMP_RUNTIME_UI_CHOICE, .minimum = NES_VIDEO_STOCK, .maximum = NES_VIDEO_FIT, .step = 1,
-     .choices = widescreen_choices, .choice_count = 5},
     {.key = "mm3.coop_view", .section = "Display", .label = "Two-player view",
      .description = "Choose a shared screen or either independent player view. Online matches keep their agreed shared or independent simulation.",
      .type = RECOMP_RUNTIME_UI_CHOICE, .minimum = 0, .maximum = 3, .step = 1,

@@ -296,7 +296,6 @@ static int set_enabled(int requested, const char *path)
     nes_mod_set_function_hook_enabled("mm3.charge.damage", s_on);
     nes_mod_set_function_hook_enabled("mm3.charge.pierce", s_on);
     mm3_mods_refresh_hooks(); mm3_proto_refresh_hooks(); mm3_ws_refresh_policy();
-    nes_mod_set_local_only("Mega Man 3 charged Mega Buster", s_on && !mm3_net_available());
     return 1;
 }
 void mm3_charge_power_on(void) { memset(s_states, 0, sizeof s_states); if (s_requested) set_enabled(1, donor_path()); }
